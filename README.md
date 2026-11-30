@@ -91,6 +91,20 @@ Full tables: `results/route_*/metrics.csv`, `results/route_*/significance.csv`.
 | E4 | Routes 66, 22, 23 | Does the result generalize? |
 | E5 | FoldCNN: FFT finds the strongest cycles, folds the sequence into 2D (TimesNet/ArrivalNet style) | Does learned period folding help? |
 
+**Findings** (full tables in `results/extra/summary.md`; CNN vs. LSTM, average MAE change, < 0 = 2D better):
+
+| Condition | Route 111 | Route 28 |
+|---|---|---|
+| Main result | +1.7% | −0.2% |
+| E1 random split | +1.9% | +1.4% |
+| E2 history 4 / 8 / 16 / 32 trips | −2.6 / +1.0 / +1.6 / +1.7% | +1.6 / +0.2 / +2.8 / +3.2% |
+| E3 size-matched CNN | +2.3% | −0.1% |
+| E5 FoldCNN, 4 / 8 / 16 / 32 trips | +1.5 / −1.5 / +5.0 / −1.2% | +0.9 / +1.1 / +2.7 / +4.1% |
+| E4 routes 66 / 22 / 23 | +1.8 / +3.3 / −2.1% (5-route mean +0.9%) | |
+
+None comes close to the paper's −34%. A random split makes every model look up to 13% better (route 111) without
+helping the CNN; longer history helps the LSTM, not the CNN; and the FFT finds no short repeating cycles to fold on.
+
 ```bash
 cd code
 python -m src.mbta /path/to/MBTA-Bus-Arrival-Departure-Times_2025-0{1..6}.csv --routes 111 28 66 22 23 --direction Inbound --outdir ../data
@@ -99,9 +113,10 @@ python summarize_extra.py --results ../results
 ```
 
 ## Conclusion
-On two MBTA bus routes, a 2D representation of recent delays did not beat a 1D LSTM under matched inputs. Likely reasons for
-the gap with ArrivalNet: MBTA reports only 9–10 timepoints per trip (small 8 × 4 grids with little 2D structure), a much smaller
-dataset, a simplified CNN, and a stricter chronological split (ArrivalNet split randomly).
+On MBTA bus data, a 2D representation of recent delays did not beat a 1D LSTM under matched inputs. Follow-ups rule out the
+train/test split, CNN size and training, history length, route choice and FFT period folding as explanations. What remains is
+the data: MBTA reports only 9–10 timepoints per trip with no short repeating structure, and ArrivalNet used every stop, far more
+data and traffic-signal inputs.
 
 ## References
 - Z. Li, P. Wolf, M. Wang. ArrivalNet: Predicting city-wide bus/tram arrival time with two-dimensional temporal variation

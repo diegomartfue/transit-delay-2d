@@ -135,6 +135,58 @@ def fig_grid(data, out, s, size, P=8, K=4):
     plt.close(fig)
 
 
+def _avg(d):
+    m = pd.read_csv(f"{d}/metrics.csv")
+    return m[m.subset == "all"].groupby("model").mae_mean.mean()
+
+
+def ruled_out_rows(res_dir):
+    """(label, [(value %, marker kind, route)]) for every condition we tested.
+    value = 100 * (2D model MAE - LSTM MAE) / LSTM MAE, averaged over horizons; < 0 means 2D is better."""
+    X = f"{res_dir}/extra"
+    pc = lambda a, m="CNN-2D": 100 * (a[m] - a["LSTM"]) / a["LSTM"]
+    rows = [("Paper (Dresden)", [(100 * (c - l) / l, "paper", k.split()[-1]) for k, (l, c) in PAPER.items()])]
+    rows.append(("Main result", [(pc(_avg(f"{res_dir}/route_{r}")), "cnn", r) for r, _ in ROUTES]))
+    rows.append(("E1 random split", [(pc(_avg(f"{X}/random_split/route_{r}")), "cnn", r) for r, _ in ROUTES]))
+    rows.append(("E2 history 4-32", [(pc(_avg(f"{X}/history/route_{r}_P{P}")), "cnn", r)
+                                            for r, _ in ROUTES for P in [4, 8, 16, 32]]))
+    rows.append(("E3 matched CNN", [(pc(_avg(f"{X}/fair_cnn/route_{r}")), "cnn", r) for r, _ in ROUTES]))
+    rows.append(("E4 more routes", [(pc(_avg(f"{X}/more_routes/route_{r}")), "cnn", r) for r in ["66", "22", "23"]]))
+    rows.append(("E5 FFT folding", [(pc(_avg(f"{X}/history/route_{r}_P{P}"), "FoldCNN"), "fold", r)
+                                               for r, _ in ROUTES for P in [4, 8, 16, 32]]))
+    return rows
+
+
+def fig_ruled_out(res_dir, out, s, size):
+    rows = ruled_out_rows(res_dir)
+    style_of = {"paper": (C["LSTM"], "D"), "cnn": (C["CNN-2D"], "o"), "fold": ("#ee7fac", "P")}
+    fig, ax = plt.subplots(figsize=size)
+    ax.axvspan(-3, 3, color="#f2f2f2", zorder=0)
+    ax.axvline(0, color=INK, lw=0.8, zorder=1)
+    for i, (label, pts) in enumerate(rows):
+        y = len(rows) - 1 - i
+        for v, kind, _ in pts:
+            col, mk = style_of[kind]
+            ax.plot(v, y, mk, color=col, ms=5.5 * s, alpha=0.85, mec="white", mew=0.6 * s, zorder=3)
+        if label.startswith("Paper"):
+            ax.annotate(f"{max(v for v, _, _ in pts):+.0f} to {min(v for v, _, _ in pts):+.0f}%",
+                        (max(v for v, _, _ in pts), y), xytext=(8, 0), textcoords="offset points",
+                        va="center", ha="left", fontsize=plt.rcParams["font.size"] * 0.9, color=INK)
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[0] for r in rows][::-1])
+    ax.set_xlim(-40, 7)
+    ax.set_xticks([-40, -30, -20, -10, 0])
+    ax.set_xlabel("MAE change vs. LSTM (%), < 0 = 2D better")
+    ours = [v for lab, pts in rows if not lab.startswith("Paper") for v, _, _ in pts]
+    ax.annotate(f"all of ours: {min(ours):+.1f}% to {max(ours):+.1f}%", (0, len(rows) - 1.5), xytext=(-12, 0), textcoords="offset points",
+                ha="right", va="center", fontsize=plt.rcParams["font.size"] * 0.85, color="#555555")
+    ax.grid(axis="y", visible=False)
+    ax.set_ylim(-0.6, len(rows) - 0.2)
+    fig.tight_layout()
+    fig.savefig(out, dpi=300)
+    plt.close(fig)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--style", choices=["report", "poster"], default="report")
@@ -148,6 +200,8 @@ if __name__ == "__main__":
     fig_paper_vs_ours(a.results, f"{out}/paper_vs_ours.png", s, (3.4, 1.7) if rep else (9.0, 3.3))
     fig_mae_horizon(a.results, f"{out}/mae_vs_horizon.png", s, (7.0, 2.4) if rep else (15.0, 4.7))
     fig_ci(a.results, f"{out}/cnn_vs_lstm_ci.png", s, (3.4, 2.3) if rep else (9.0, 4.6))
+    if os.path.exists(f"{a.results}/extra/history"):
+        fig_ruled_out(a.results, f"{out}/ruled_out.png", s, (3.5, 2.4) if rep else (9.0, 5.4))
     if a.data:
         fig_grid(a.data, f"{out}/input_grid.png", s, (3.0, 2.4) if rep else (7.2, 5.0))
     print("figures written to", out)

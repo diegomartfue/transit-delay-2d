@@ -1,0 +1,109 @@
+{
+  "args": {
+    "data": "data/mbta_28_inbound.csv",
+    "P": 8,
+    "K": 4,
+    "H": 4,
+    "seeds": 3,
+    "drop_last_stop": true,
+    "split": "date",
+    "models": [
+      "Persistence",
+      "Linear",
+      "LSTM",
+      "LSTM-stops",
+      "CNN-2D"
+    ],
+    "cnn_params": 76000,
+    "lr": 0.0005,
+    "patience": 8,
+    "epochs": 60,
+    "out": "results/extra/fair_cnn/route_28"
+  },
+  "g_scale": 363.11932373046875,
+  "y_scale": 144.9354248046875,
+  "models": {
+    "Linear": {
+      "params": 144,
+      "alpha": 1000,
+      "val_mse": 1.0258
+    },
+    "LSTM": {
+      "params": 75780,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 32,
+          "val_mse": 0.9555,
+          "secs": 19.2
+        },
+        {
+          "seed": 1,
+          "epochs": 39,
+          "val_mse": 0.9602,
+          "secs": 22.2
+        },
+        {
+          "seed": 2,
+          "epochs": 31,
+          "val_mse": 0.9592,
+          "secs": 17.0
+        }
+      ]
+    },
+    "LSTM-stops": {
+      "params": 79364,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 35,
+          "val_mse": 0.9657,
+          "secs": 11.3
+        },
+        {
+          "seed": 1,
+          "epochs": 42,
+          "val_mse": 0.9627,
+          "secs": 13.4
+        },
+        {
+          "seed": 2,
+          "epochs": 31,
+          "val_mse": 0.9658,
+          "secs": 9.9
+        }
+      ]
+    },
+    "CNN-2D": {
+      "params": 75238,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 29,
+          "val_mse": 0.9811,
+          "secs": 6.7
+        },
+        {
+          "seed": 1,
+          "epochs": 16,
+          "val_mse": 0.9811,
+          "secs": 4.1
+        },
+        {
+          "seed": 2,
+          "epochs": 17,
+          "val_mse": 0.9737,
+          "secs": 3.9
+        }
+      ]
+    }
+  },
+  "n_samples": {
+    "train": 30449,
+    "val": 6611,
+    "test": 6770
+  },
+  "n_test_days": 28,
+  "test_peak_share": 0.2514032496307238,
+  "masked_share": 0.022122031922230615
+}

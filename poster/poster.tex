@@ -77,14 +77,15 @@ Bus delays spread along a route and recur by time of day, making arrival predict
 
 \begin{block}[orange]{Research Questions}
 \hl{RQ1:} Does a 2D representation of recent delays predict multi-stop bus delays better than a 1D LSTM?\\[8pt]
-\hl{RQ2:} If so, is it the 2D \emph{arrangement} of the data or the \emph{CNN architecture} that helps?
+\hl{RQ2:} If so, is it the 2D \emph{arrangement} of the data or the \emph{CNN architecture} that helps?\\[8pt]
+\hl{RQ3:} If not, do the split, model size, history, routes or period folding explain the gap?
 \end{block}
 
 \begin{block}{Methodology}
 \textbf{Task:} a bus reaches timepoint $s$; predict its delay 1 to 4 timepoints ahead.
 \sub{Dataset \& Setup:}
 \begin{itemize}
-  \item MBTA arrival data, Jan to Jun 2025, routes 111 \& 28 (48k trips)
+  \item MBTA data, Jan to Jun 2025, routes 111 \& 28
   \item Delay $=$ actual $-$ scheduled; terminal stop dropped
   \item Split by date; \textbf{test $=$ June 2025} (28 days)
 \end{itemize}
@@ -96,11 +97,11 @@ Bus delays spread along a route and recur by time of day, making arrival predict
 \end{block}
 
 \begin{block}{Conclusions}
-On two MBTA routes the 2D CNN \textbf{did not beat} the LSTM ($+$1.7\% and $-$0.2\% MAE vs.\ the paper's $-$34\%).
-An LSTM given the same 2D structure matched the LSTM, so the 2D \emph{arrangement} adds nothing here (RQ2).
-Likely causes: tiny 8$\times$4 grids (timepoints only), 50$\times$ less data, a compact CNN, and a stricter time-based split.
+ArrivalNet's 2D gain did \textbf{not} transfer to MBTA data: $+$1.7\% and $-$0.2\% vs.\ the paper's $-$34\% (RQ1).
+The same 2D information in an LSTM gave no gain, so the 2D \emph{arrangement} is not what helps here (RQ2).
+Split, model size, history, routes and FFT folding are ruled out (RQ3); what remains is the data itself.
 \sub{\vspace{6pt}Future work:}
-Stop-level data with longer histories, ArrivalNet-style FFT period folding, and more routes.
+Stop-level vehicle-location data, traffic-signal inputs, more cities.
 \end{block}
 \vspace{-24pt}
 \end{minipage}%
@@ -164,7 +165,6 @@ Stop-level data with longer histories, ArrivalNet-style FFT period folding, and 
 \begin{minipage}[t]{9.1in}\vspace{0pt}
 \begin{block}{Paper vs.\ Ours}
 \centering
-\includegraphics[width=\linewidth]{../results/figures_poster/paper_vs_ours.png}\\[2pt]
 \sub{Average MAE (s), LSTM vs.\ 2D CNN}
 {\fontsize{24}{30}\selectfont
 \begin{tabular}{@{}l r r r@{}}
@@ -181,13 +181,15 @@ Ours: route 28 & 97.0 & 96.8 & \hl{$-$0.2\%}\\
 \begin{goal}The 2D gain did not reproduce\end{goal}
 \end{block}
 
-\begin{block}{Is Any Gap Real?}
+\begin{block}{What We Ruled Out}
 \centering
-\includegraphics[width=\linewidth]{../results/figures_poster/cnn_vs_lstm_ci.png}
+\includegraphics[width=\linewidth]{../results/figures_poster/ruled_out.png}
+\figcap{Fig.\ 4: 2D model vs.\ LSTM, average MAE change. Paper: $-$34 to $-$36\%. All of ours: $-$2.6 to $+$5.0\%.}
 \raggedright
 \begin{itemize}
-  \item Gaps of 0 to 3\,s vs.\ errors of 44 to 131\,s; significant ones mostly favor the LSTM
-  \item LSTM-stops $\approx$ LSTM everywhere $\Rightarrow$ the 2D arrangement adds no signal
+  \item \textbf{E1 random split:} every model looks up to 13\% better, but the CNN gains nothing
+  \item \textbf{E2 longer history} helps the LSTM, not the CNN
+  \item \textbf{E3--E5:} matched CNN size, 3 more routes and FFT folding all stay within a few percent
 \end{itemize}
 \end{block}
 

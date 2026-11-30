@@ -1,0 +1,121 @@
+{
+  "args": {
+    "data": "data/mbta_111_inbound.csv",
+    "P": 16,
+    "K": 4,
+    "H": 4,
+    "seeds": 3,
+    "drop_last_stop": true,
+    "split": "date",
+    "models": [
+      "Persistence",
+      "Linear",
+      "LSTM",
+      "CNN-2D",
+      "FoldCNN"
+    ],
+    "cnn_params": 76000,
+    "lr": 0.001,
+    "patience": 5,
+    "epochs": 30,
+    "out": "results/extra/history/route_111_P16"
+  },
+  "g_scale": 241.62863159179688,
+  "y_scale": 124.84867858886719,
+  "models": {
+    "Linear": {
+      "params": 272,
+      "alpha": 0.1,
+      "val_mse": 1.5042
+    },
+    "LSTM": {
+      "params": 75780,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 28,
+          "val_mse": 1.4356,
+          "secs": 36.3
+        },
+        {
+          "seed": 1,
+          "epochs": 18,
+          "val_mse": 1.4557,
+          "secs": 21.5
+        },
+        {
+          "seed": 2,
+          "epochs": 16,
+          "val_mse": 1.4184,
+          "secs": 19.1
+        }
+      ]
+    },
+    "CNN-2D": {
+      "params": 77014,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 17,
+          "val_mse": 1.4106,
+          "secs": 5.7
+        },
+        {
+          "seed": 1,
+          "epochs": 18,
+          "val_mse": 1.389,
+          "secs": 5.2
+        },
+        {
+          "seed": 2,
+          "epochs": 9,
+          "val_mse": 1.4274,
+          "secs": 2.6
+        }
+      ]
+    },
+    "FoldCNN": {
+      "params": 38084,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 24,
+          "val_mse": 1.422,
+          "secs": 13.9,
+          "fft_periods": [
+            32,
+            21
+          ]
+        },
+        {
+          "seed": 1,
+          "epochs": 8,
+          "val_mse": 1.4554,
+          "secs": 5.0,
+          "fft_periods": [
+            32,
+            21
+          ]
+        },
+        {
+          "seed": 2,
+          "epochs": 8,
+          "val_mse": 1.4539,
+          "secs": 4.4,
+          "fft_periods": [
+            32,
+            21
+          ]
+        }
+      ]
+    }
+  },
+  "n_samples": {
+    "train": 38630,
+    "val": 7581,
+    "test": 7774
+  },
+  "n_test_days": 28,
+  "test_peak_share": 0.2701312065860561,
+  "masked_share": 0.01552954310121667
+}

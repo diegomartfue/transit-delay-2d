@@ -38,37 +38,33 @@ evidence that the 2D representation, not just a bigger model, is what helps. We 
 \emph{with identical inputs and similar model size, does a 2D representation predict multi-stop delays better than a 1D LSTM?}
 
 \section{Methodology}
-\textbf{Data.} MBTA \emph{Bus Arrival Departure Times 2025}: scheduled and actual departure times at each \emph{timepoint}
-(major stop). We used January to June 2025 for routes 111 and 28 (Inbound), with delay = actual $-$ scheduled. We kept trips on
-each route's main timepoint pattern (31.3k and 17.2k trips) and \textbf{excluded the terminal timepoint}: schedule slack there
-makes delays collapse to about zero, and an early run showed models ``winning'' simply by learning this quirk.
+\textbf{Data and task.} MBTA \emph{Bus Arrival Departure Times 2025} gives scheduled and actual departure times at each
+\emph{timepoint} (major stop). We used January to June 2025, routes 111 and 28 Inbound (31.3k and 17.2k trips on each route's
+main timepoint pattern), with delay = actual $-$ scheduled. We \textbf{excluded the terminal timepoint}, where schedule slack
+makes delays collapse to about zero (an early run showed models ``winning'' by learning this quirk). When a bus reaches timepoint
+$s$, models predict its delay 1 to 4 timepoints ahead from the same input: an $8\times4$ grid of delays (last 8 trips $\times$
+last 4 timepoints) plus time of day and route position. Buses can pass each other, so cells not yet observed at prediction time
+(1.7 to 2.2\%) are masked to prevent leakage.
 
-\textbf{Task and input.} When a bus reaches timepoint $s$, predict its delay at the next 1 to 4 timepoints. Every model gets the
-same input: an $8\times4$ grid of delays (last 8 trips on the route $\times$ last 4 timepoints) plus time of day and route position.
-Buses sometimes pass each other, so a previous trip may not have reached a stop yet; such not-yet-observed cells (1.7 to 2.2\%) are
-masked to prevent leakage. Models predict the change from the current delay.
+\textbf{Models.} \emph{Persistence} (delay stays the same); \emph{ridge regression}; \emph{LSTM} reading the grid as one 32-step
+sequence (76k parameters); \emph{CNN-2D}, two $3\times3$ conv layers over the grid as an image (53k); and the ablation
+\emph{LSTM-stops}, which reads the grid stop by stop with the 8 trips as features (79k), so it sees the 2D structure without
+convolution. Adam, MSE loss, early stopping, 3 seeds per network.
 
-\textbf{Models.} \emph{Persistence} (delay stays the same); \emph{ridge regression}; \emph{LSTM} reading the grid as one 32-step 1D
-sequence (76k parameters); \emph{CNN-2D}, two $3\times3$ conv layers over the grid as an image (53k); and an ablation,
-\emph{LSTM-stops}, which reads the grid stop by stop with the 8 trips as features (79k). LSTM-stops sees the 2D structure without
-convolution, so it separates ``2D arrangement'' from ``CNN architecture''. Networks use Adam, MSE loss and early stopping, with
-3 seeds each.
-
-\textbf{Evaluation.} Chronological split by day: Jan 1 to May 6 train, May 7 to Jun 2 validation, Jun 3 to 30 test (28 days;
-8.2k and 6.8k test windows). We report MAE and RMSE in seconds per horizon and for peak vs.\ off-peak, plus 95\% confidence
-intervals for MAE differences by bootstrapping whole test days (windows within a day are correlated).
-
-\textbf{Changes from the paper.} Timepoints instead of every stop; two routes instead of a city; a compact CNN instead of full
-ArrivalNet (no FFT period folding, no traffic-signal features); and a chronological rather than random train/test split.
+\textbf{Evaluation.} Chronological split: Jan 1 to May 6 train, May 7 to Jun 2 validation, Jun 3 to 30 test (28 days). MAE and
+RMSE in seconds per horizon and for peak vs.\ off-peak, with 95\% confidence intervals from bootstrapping whole test days.
+\textbf{Changes from the paper:} timepoints instead of every stop, two routes instead of a city, a compact CNN, no traffic-signal
+inputs, and a chronological instead of random split. Follow-up experiments (Sec.~4) test whether these changes explain our results.
 
 \section{Results and Analysis}
-\begin{table}[t]
-\centering\small
-\caption{Test MAE (s), June 2025, mean of 3 seeds. Bold = best per row.}
-\label{tab:mae}
+\begin{figure}[t]
+\centering
+\begin{minipage}[b]{0.56\textwidth}\centering\footnotesize
+\captionof{table}{Test MAE (s), June 2025, mean of 3 seeds. Bold = best per row.}\label{tab:mae}
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{llrrrrr}
 \toprule
-Route & Ahead & Persistence & Linear & LSTM & LSTM-stops & CNN-2D\\
+Route & Ahead & Persist. & Linear & LSTM & LSTM-stops & CNN-2D\\
 \midrule
 111 & 1 & 48.8 & 50.1 & 44.0 & \textbf{43.4} & 44.6\\
 111 & 2 & 80.5 & 78.4 & 69.8 & \textbf{69.1} & 69.9\\
@@ -81,44 +77,59 @@ Route & Ahead & Persistence & Linear & LSTM & LSTM-stops & CNN-2D\\
 28 & 4 & 146.7 & 136.2 & \textbf{130.7} & 131.3 & \textbf{130.7}\\
 \bottomrule
 \end{tabular}
-\end{table}
-\begin{figure}[t]
-\centering
-\begin{subfigure}[t]{0.47\textwidth}\includegraphics[width=\linewidth]{../results/figures_report/paper_vs_ours.png}
-\caption{Average-MAE gain of the 2D CNN over the LSTM.}\end{subfigure}\hfill
-\begin{subfigure}[t]{0.47\textwidth}\includegraphics[width=\linewidth]{../results/figures_report/cnn_vs_lstm_ci.png}
-\caption{MAE differences vs.\ CNN-2D with 95\% CIs over test days.}\end{subfigure}
-\caption{ArrivalNet reports a 34 to 36\% gain from 2D modeling; on MBTA data we see none.}
-\label{fig:main}
+\end{minipage}\hfill
+\begin{minipage}[b]{0.42\textwidth}\centering
+\includegraphics[width=\linewidth]{../results/figures_report/ruled_out.png}
+\captionof{figure}{2D model vs.\ LSTM (average MAE change): the paper vs.\ every condition we tested. Shaded: $\pm$3\%.}\label{fig:main}
+\end{minipage}
 \end{figure}
 
 \textbf{The 2D advantage did not reproduce.} Averaged over horizons, CNN-2D was 1.7\% \emph{worse} than the LSTM on route 111
-and 0.2\% better on route 28, against 34 to 36\% in the paper (Fig.~\ref{fig:main}a). Differences are 0 to 3\,s against errors of
-44 to 131\,s. The significant ones mostly favor the LSTM (route 111, 3 and 4 timepoints ahead, about 2.5\,s); the only significant
-CNN win is 1.1\,s on route 28 one timepoint ahead (Fig.~\ref{fig:main}b).
+and 0.2\% better on route 28, against $-$34 to $-$36\% in the paper (Fig.~\ref{fig:main}). Differences are 0 to 3\,s against
+errors of 44 to 131\,s; the significant ones mostly favor the LSTM (route 111, 3 and 4 ahead), with one 1.1\,s CNN win on route 28
+one ahead. \textbf{The ablation explains it:} LSTM-stops matched the LSTM everywhere, so giving a model the
+2D structure did not help; the 2D \emph{arrangement} adds nothing here. \textbf{Learning still helps:} networks beat persistence by
+6 to 8\% on average and by up to 24\% at peak on route 111 (66.3 to 50.6\,s one ahead), and beat ridge regression almost everywhere.
 
-\textbf{The ablation explains it.} LSTM-stops matched the LSTM everywhere (no significant difference) and was never worse than
-CNN-2D at 3 to 4 timepoints ahead. Giving a model the 2D structure did not help, so the 2D \emph{arrangement} itself adds nothing
-here, and convolution is, if anything, the weaker learner.
+\textbf{Follow-up experiments} (Table~\ref{tab:extra}) tested the most plausible reasons for the gap. \emph{E1:} ArrivalNet
+splits train and test at random; doing the same made every model look better (LSTM MAE 83.1 to 72.5\,s on route 111, $-$13\%),
+since test days were also seen in training, but gave the CNN no edge. \emph{E2:} with longer histories (4 to 32 trips, CNN
+resized to the LSTM's 76k parameters) the CNN's only clear win was the \emph{shortest} history on route 111; on route 28 it fell
+further behind as history grew while the LSTM improved (95.6 to 89.6\,s). \emph{E3:} a size-matched CNN with gentler training
+(lr $5\times10^{-4}$, patience 8) changed nothing. \emph{E4:} across five routes the CNN averaged 0.9\% \emph{worse}.
+\emph{E5:} \emph{FoldCNN}, our version of ArrivalNet's FFT period folding (fold the sequence into 2D at its strongest cycles),
+was mixed and found no short repeating cycles: the FFT only picked lengths of a quarter to a half of the sequence.
 
-\textbf{Learning still helps.} Networks beat persistence by 6 to 8\% on average and by up to 24\% at peak hours on route 111
-(66.3 to 50.6\,s one timepoint ahead), and beat ridge regression at nearly every horizon. On route 111 ridge regression was no
-better than persistence, so the gains come from nonlinear structure.
+\begin{table}[t]
+\centering\small
+\caption{Follow-ups: MAE change of the 2D model vs.\ the LSTM (\%, averaged over horizons; $<0$ = 2D better).}
+\label{tab:extra}
+\begin{tabular}{lll}
+\toprule
+Condition & Route 111 & Route 28\\
+\midrule
+Main result (date split) & $+$1.7 & $-$0.2\\
+E1 random split & $+$1.9 & $+$1.4\\
+E2 history 4 / 8 / 16 / 32 trips & $-$2.6 / $+$1.0 / $+$1.6 / $+$1.7 & $+$1.6 / $+$0.2 / $+$2.8 / $+$3.2\\
+E3 size-matched CNN, gentler training & $+$2.3 & $-$0.1\\
+E5 FoldCNN, 4 / 8 / 16 / 32 trips & $+$1.5 / $-$1.5 / $+$5.0 / $-$1.2 & $+$0.9 / $+$1.1 / $+$2.7 / $+$4.1\\
+E4 routes 66 / 22 / 23 & \multicolumn{2}{l}{$+$1.8 / $+$3.3 / $-$2.1 \quad (5-route mean $+$0.9)}\\
+\midrule
+ArrivalNet paper (bus / tram) & \multicolumn{2}{l}{$-$34.1 / $-$36.0}\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Why the gap with the paper.} (i) MBTA reports only 9 to 10 timepoints per trip, so our grids are $8\times4$, too small for
-convolutional or periodic structure to matter; ArrivalNet uses every stop and longer sequences. (ii) We have about 50 times fewer
-training sequences. (iii) Our CNN is a compact stand-in without period folding or traffic-signal inputs. (iv) ArrivalNet splits train and
-test randomly, letting a model see the same days during training and testing; our chronological split is stricter and may
-penalize higher-capacity models. Absolute MAEs are not directly comparable (their arrival-time targets vs.\ our delays, different
-cities and horizons), so we compare relative gains.
+\textbf{Why the gap with the paper.} The split, model size, training, history length and route choice are now ruled out as
+explanations. What remains is the data: MBTA reports only 9 to 10 timepoints per trip, and the FFT found no short repeating
+structure for 2D modeling to exploit, while ArrivalNet uses every stop, about 50 times more sequences and traffic-signal inputs.
+Absolute MAEs are not comparable (their arrival times vs.\ our delays, different cities), so we compare relative gains.
 
 \section{Reflections}
-\textbf{Lessons.} Two pitfalls would have produced misleading wins: the terminal-stop quirk inflated 4-stop-ahead gains, and
-buses passing each other (about 5\% of consecutive trips) would have leaked future values without masking. Day-level bootstrap intervals were
-essential: many apparent differences of 1 to 2\,s were noise. \textbf{What we would change.} The CNN ended with fewer parameters than
-the LSTMs (53k vs.\ 76k) and one seed stopped early after 6 epochs, so tuning its learning rate and size would make the
-comparison tighter. \textbf{Future work.} Longer histories (16 to 32 trips) and stop-level AVL data, where 2D structure has
-more room to help; ArrivalNet-style FFT period folding; and more routes and directions.
+\textbf{Lessons.} Three pitfalls would have produced misleading wins: the terminal-stop quirk, buses passing each other (about
+5\% of consecutive trips, which would leak future values without masking), and a random split, which inflated accuracy by up
+to 13\%. Day-level bootstrap intervals were essential, since many 1 to 2\,s differences were noise. \textbf{Future work.}
+Stop-level vehicle-location data and traffic-signal features, where 2D structure has more room to help, and more cities.
 
 \section*{References}
 \small
