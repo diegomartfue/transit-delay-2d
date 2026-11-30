@@ -1,6 +1,6 @@
 # Does 2D temporal modeling help bus-delay prediction? A reproduction study of ArrivalNet on MBTA data
 
-**Diego Martinez, Isabella Quiñones** · AI for Scientific Discovery, UTEP, Fall 2026
+**Diego Martinez Fuentes, Isabella Quiñones** · AI for Scientific Discovery, UTEP, Fall 2026
 
 ## The paper
 Li, Wolf & Wang, *ArrivalNet: Predicting City-wide Bus/Tram Arrival Time with Two-dimensional Temporal Variation Modeling* (arXiv:2410.14742).

@@ -1,128 +1,214 @@
-% Compile with xelatex. 36 x 24 in landscape poster. Body 30pt, headings 48pt, captions 26pt.
+% 36 x 24 in landscape poster in the style of PRvL (navy/orange, tabbed blocks). Compile with pdflatex.
 \documentclass{article}
-\usepackage[paperwidth=36in,paperheight=24in,margin=0.7in]{geometry}
-\usepackage{fontspec}
-\setmainfont{Inter}
+\usepackage[paperwidth=36in,paperheight=24in,margin=0in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{enumitem}
-\usepackage[most]{tcolorbox}
 \usepackage{booktabs}
+\usepackage{array}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,calc}
 \pagestyle{empty}
 \setlength{\parindent}{0pt}
 
-\definecolor{ink}{HTML}{222222}
-\definecolor{blue}{HTML}{1B64BE}
-\definecolor{orange}{HTML}{C9541A}
-\definecolor{panel}{HTML}{F4F6F9}
+\definecolor{navy}{HTML}{0A2463}
+\definecolor{orange}{HTML}{E67300}
+\definecolor{pagebg}{HTML}{F2F4FA}
+\definecolor{ink}{HTML}{1A1A1A}
+\pagecolor{pagebg}
 
-\newcommand{\body}{\fontsize{27}{33}\selectfont}
-\newcommand{\figcap}[1]{\par{\fontsize{24}{29}\selectfont\color{ink!80}#1\par}}
-\setlist[itemize]{leftmargin=1.1em,itemsep=3pt,topsep=4pt,label={\color{blue}$\bullet$}}
+\newcommand{\body}{\fontsize{24}{30}\selectfont}
+\newcommand{\sub}[1]{\par\vspace{3pt}{\fontsize{27}{32}\selectfont\color{navy}#1\par}\vspace{1pt}}
+\newcommand{\figcap}[1]{\par\vspace{4pt}{\fontsize{24}{29}\selectfont\color{ink!85}\centering #1\par}}
+\newcommand{\hl}[1]{{\color{orange}#1}}
+\setlist[itemize]{leftmargin=1.0em,itemsep=2pt,topsep=2pt,parsep=0pt,label={\color{orange}$\bullet$}}
 
-\newtcolorbox{panel}[1]{enhanced,colback=panel,colframe=panel,arc=6pt,boxrule=0pt,
-  left=22pt,right=22pt,top=12pt,bottom=14pt,before skip=0pt,after skip=20pt,
-  title={\fontsize{40}{48}\selectfont\bfseries #1},coltitle=white,colbacktitle=blue,
-  attach boxed title to top left={yshift=-2pt},boxed title style={arc=6pt,boxrule=0pt,left=16pt,right=16pt,top=8pt,bottom=8pt}}
+% Tabbed blocks: navy (default) and orange (emphasis)
+\newtcolorbox{block}[2][navy]{enhanced,colback=white,colframe=#1,boxrule=2pt,arc=8pt,
+  left=18pt,right=18pt,top=22pt,bottom=10pt,before skip=0pt,after skip=24pt,
+  fonttitle={\fontsize{34}{40}\selectfont},coltitle=white,title={#2},
+  attach boxed title to top left={xshift=22pt,yshift=-\tcboxedtitleheight/2},
+  boxed title style={colback=#1,colframe=#1,arc=3pt,boxrule=0pt,left=10pt,right=10pt,top=3pt,bottom=3pt}}
+\newtcolorbox{goal}{colback=navy,colframe=navy,arc=6pt,boxrule=0pt,halign=center,
+  fontupper={\fontsize{26}{31}\selectfont\color{white}},top=6pt,bottom=6pt,before skip=8pt,after skip=2pt}
 
 \begin{document}
-\color{ink}\body
-% ---------- title band ----------
-\begin{tcolorbox}[colback=blue,colframe=blue,arc=0pt,boxrule=0pt,left=30pt,right=30pt,top=24pt,bottom=24pt,after skip=22pt]
-\color{white}
-{\fontsize{74}{86}\selectfont\bfseries Does 2D Temporal Modeling Help Bus-Delay Prediction?\par}
+\body\color{ink}
+% ---------------- header ----------------
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[navy] (current page.north west) rectangle ([yshift=-0.55in]current page.north east);
+  \fill[orange] ([yshift=-0.55in]current page.north west) rectangle ([yshift=-0.72in]current page.north east);
+  \fill[navy] (current page.south west) rectangle ([yshift=0.5in]current page.south east);
+  \node[anchor=west,text=white,font=\fontsize{28}{32}\selectfont] at ([xshift=0.45in,yshift=0.25in]current page.south west)
+    {CS 4390/5390 AI for Scientific Discovery Final Project $\cdot$ The University of Texas at El Paso $\cdot$ 2026};
+  \node[anchor=east,text=white,font=\fontsize{28}{32}\selectfont\ttfamily] at ([xshift=-0.45in,yshift=0.25in]current page.south east)
+    {github.com/diegomartfue/transit-delay-2d};
+\end{tikzpicture}
+
+\vspace*{0.85in}
+\begin{center}
+{\fontsize{64}{74}\selectfont\color{navy} Does 2D Temporal Modeling Help Bus-Delay Prediction?\par}
+\vspace{6pt}
+{\fontsize{40}{48}\selectfont\color{navy} Reproducing ArrivalNet's 2D-vs-LSTM Result on Boston (MBTA) Bus Data\par}
 \vspace{10pt}
-{\fontsize{42}{50}\selectfont Reproducing ArrivalNet's 2D-vs-LSTM result on Boston (MBTA) bus data\par}
-\vspace{14pt}
-{\fontsize{36}{44}\selectfont Diego Martinez,\ Isabella Qui\~nones \qquad|\qquad AI for Scientific Discovery, UTEP, Fall 2026 \qquad|\qquad github.com/diegomartfue/transit-delay-2d\par}
-\end{tcolorbox}
+{\fontsize{28}{34}\selectfont Presented by: Diego Martinez Fuentes and Isabella Qui\~nones\par}
+\vspace{4pt}
+{\fontsize{24}{28}\selectfont The University of Texas at El Paso\par}
+\end{center}
+\vspace{0.22in}
 
-% ---------- three columns ----------
-\begin{minipage}[t]{0.315\linewidth}\vspace{0pt}
-\begin{panel}{Motivation}
+\hspace*{0.45in}%
+% ================= LEFT COLUMN =================
+\begin{minipage}[t]{9.1in}\vspace{0pt}
+\begin{block}{Introduction \& Motivation}
+Bus delays spread along a route and recur by time of day, making arrival predictions unreliable.
+\sub{ArrivalNet's idea (Li, Wolf \& Wang, 2024):}
 \begin{itemize}
-  \item Bus delays spread along a route and repeat by time of day, so riders get unreliable arrival times.
-  \item \textbf{ArrivalNet} (Li, Wolf \& Wang, 2024) folds 1D arrival sequences into \textbf{2D} so a CNN can learn short-range and periodic patterns.
-  \item On 125 days of Dresden data it beats ARIMA, LSTM, Transformer and TCN.
+  \item Fold a 1D sequence of arrivals into a \textbf{2D layout}
+  \item A CNN learns short-range \emph{and} periodic variation
 \end{itemize}
-\end{panel}
+\sub{Result we reproduce:} 2D CNN vs.\ LSTM: \textbf{$-$34\%} MAE (bus), \textbf{$-$36\%} (tram)\par
+\begin{goal}Goal: test the 2D gain on MBTA buses\\with matched inputs and model size\end{goal}
+\end{block}
 
-\begin{panel}{Result we reproduce}
-\begin{tcolorbox}[colback=white,colframe=blue,boxrule=2pt,arc=4pt,left=14pt,right=14pt,top=10pt,bottom=10pt]
-ArrivalNet (CNN) vs.\ LSTM, average MAE:\\[6pt]
-\textbf{Bus:} 54.4\,s $\rightarrow$ 35.9\,s \hfill \textbf{\color{blue}$-$34\%}\\
-\textbf{Tram:} 53.8\,s $\rightarrow$ 34.5\,s \hfill \textbf{\color{blue}$-$36\%}
-\end{tcolorbox}
-\vspace{10pt}
-\textbf{Our question:} with the \emph{same inputs} and similar size, does a 2D representation beat a 1D LSTM?
-\end{panel}
+\begin{block}[orange]{Research Questions}
+\hl{RQ1:} Does a 2D representation of recent delays predict multi-stop bus delays better than a 1D LSTM?\\[8pt]
+\hl{RQ2:} If so, is it the 2D \emph{arrangement} of the data or the \emph{CNN architecture} that helps?
+\end{block}
 
-\begin{panel}{Data and input}
+\begin{block}{Methodology}
+\textbf{Task:} a bus reaches timepoint $s$; predict its delay 1 to 4 timepoints ahead.
+\sub{Dataset \& Setup:}
 \begin{itemize}
-  \item MBTA \emph{Bus Arrival Departure Times 2025}, Jan to Jun, routes \textbf{111} and \textbf{28}
-  \item Delay = actual $-$ scheduled at each timepoint
-  \item Terminal stop dropped (schedule slack hides real delay)
+  \item MBTA arrival data, Jan to Jun 2025, routes 111 \& 28 (48k trips)
+  \item Delay $=$ actual $-$ scheduled; terminal stop dropped
+  \item Split by date; \textbf{test $=$ June 2025} (28 days)
 \end{itemize}
+\sub{Evaluation Metrics:}
+\begin{itemize}
+  \item \textbf{MAE / RMSE} (s) per horizon; peak vs.\ off-peak
+  \item \textbf{95\% CIs} by resampling test days; 3 seeds; Colab T4
+\end{itemize}
+\end{block}
+
+\begin{block}{Conclusions}
+On two MBTA routes the 2D CNN \textbf{did not beat} the LSTM ($+$1.7\% and $-$0.2\% MAE vs.\ the paper's $-$34\%).
+An LSTM given the same 2D structure matched the LSTM, so the 2D \emph{arrangement} adds nothing here (RQ2).
+Likely causes: tiny 8$\times$4 grids (timepoints only), 50$\times$ less data, a compact CNN, and a stricter time-based split.
+\sub{\vspace{6pt}Future work:}
+Stop-level data with longer histories, ArrivalNet-style FFT period folding, and more routes.
+\end{block}
+\vspace{-24pt}
+\end{minipage}%
+\hspace{0.4in}%
+% ================= MIDDLE COLUMN =================
+\begin{minipage}[t]{15.5in}\vspace{0pt}
+\begin{block}{Pipeline \& Input Representation}
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=navy,line width=2pt,rounded corners=6pt,fill=white,align=center,inner sep=10pt,
+              font=\fontsize{24}{29}\selectfont,text width=#1},
+  box/.default=2.85in,
+  mbox/.style={draw=orange,line width=2pt,rounded corners=6pt,fill=orange!8,align=center,inner sep=8pt,
+               font=\fontsize{23}{28}\selectfont,text width=2.35in,minimum height=1.2in},
+  arr/.style={-{Stealth[length=18pt,width=14pt]},line width=3pt,navy},
+  lab/.style={font=\fontsize{26}{30}\selectfont\bfseries,text=navy}]
+  \node[box] (raw) {\textbf{MBTA CSVs}\\Jan to Jun 2025\\scheduled \& actual};
+  \node[box,right=0.5in of raw] (clean) {\textbf{Clean}\\main stop pattern\\drop terminal};
+  \node[box,right=0.5in of clean] (mat) {\textbf{Delay matrix}\\trips $\times$ timepoints\\actual $-$ scheduled};
+  \node[box=3.0in,right=0.5in of mat] (win) {\textbf{8$\times$4 window}\\last 8 trips $\times$ 4 stops\\mask unseen cells};
+  \draw[arr] (raw) -- (clean); \draw[arr] (clean) -- (mat); \draw[arr] (mat) -- (win);
+  \node[mbox,below=0.95in of raw.south west,anchor=north west] (m1) {\textbf{Persistence}\\delay stays\\the same};
+  \node[mbox,right=0.42in of m1] (m2) {\textbf{Linear}\\ridge\\regression};
+  \node[mbox,right=0.42in of m2] (m3) {\textbf{LSTM}\\1D sequence\\of 32 values};
+  \node[mbox,right=0.42in of m3] (m4) {\textbf{LSTM-stops}\\ablation: 2D info,\\no convolution};
+  \node[mbox,right=0.42in of m4] (m5) {\textbf{CNN-2D}\\grid as image,\\3$\times$3 convs};
+  \coordinate (split) at ($(win.south)+(0,-0.42in)$);
+  \draw[line width=3pt,navy] (win.south) -- (split);
+  \draw[line width=3pt,navy] (split -| m1.north) -- (split -| m5.north);
+  \foreach \m in {m1,m2,m3,m4,m5} { \draw[arr] (split -| \m.north) -- (\m.north); }
+  \node[box=14.1in,below=0.4in of m1.south west,anchor=north west,draw=navy,fill=navy!6] (ev)
+     {\textbf{Evaluate on June 2025:} MAE / RMSE, 1 to 4 ahead $\cdot$ peak vs.\ off-peak $\cdot$ bootstrap 95\% CIs};
+  \foreach \m in {m1,m2,m3,m4,m5} { \draw[arr] (\m.south) -- (\m.south |- ev.north); }
+\end{tikzpicture}
+\figcap{Fig.\ 1: End-to-end workflow. All five predictors read the same 8$\times$4 grid plus time of day and route position; only the arrangement and architecture differ.}
 \vspace{8pt}
-\centering\includegraphics[width=0.8\linewidth]{../results/figures_poster/input_grid.png}
-\figcap{\textbf{Fig.\,1} One real input: delays (min) for the last 8 buses $\times$ last 4 timepoints, morning peak, route 111. Every model sees this grid.}
-\end{panel}
-\vspace{-20pt}
+\begin{minipage}[c]{0.42\linewidth}\centering
+\includegraphics[width=\linewidth]{../results/figures_poster/input_grid.png}
 \end{minipage}\hfill
-\begin{minipage}[t]{0.315\linewidth}\vspace{0pt}
-\begin{panel}{Method}
-\textbf{Task:} bus reaches timepoint $s$ $\rightarrow$ predict its delay 1 to 4 timepoints ahead.\\[10pt]
-\begin{tabular}{@{}ll@{}}
+\begin{minipage}[c]{0.54\linewidth}
+\sub{How each model reads this grid}
+\begin{itemize}
+  \item \textbf{LSTM:} row by row, as one 1D sequence
+  \item \textbf{CNN-2D:} as a small image; 3$\times$3 filters see neighboring trips \emph{and} stops at once
+  \item \textbf{LSTM-stops:} column by column, 8 trips per step (2D info without convolution)
+  \item \textbf{Leakage guard:} buses can pass each other, so cells not yet observed (about 2\%) are masked
+\end{itemize}
+\end{minipage}
+\figcap{Fig.\ 2: A real input from route 111 at the morning peak: delays in minutes for the last 8 buses $\times$ last 4 timepoints.}
+\end{block}
+
+\begin{block}{Errors by Horizon (Test Month: June 2025)}
+\centering
+\includegraphics[width=0.97\linewidth]{../results/figures_poster/mae_vs_horizon.png}
+\figcap{Fig.\ 3: Test MAE, mean of 3 seeds. LSTM, LSTM-stops and CNN-2D overlap on both routes; all networks beat persistence and ridge regression.}
+\end{block}
+\vspace{-24pt}
+\end{minipage}%
+\hspace{0.4in}%
+% ================= RIGHT COLUMN =================
+\begin{minipage}[t]{9.1in}\vspace{0pt}
+\begin{block}{Paper vs.\ Ours}
+\centering
+\includegraphics[width=\linewidth]{../results/figures_poster/paper_vs_ours.png}\\[2pt]
+\sub{Average MAE (s), LSTM vs.\ 2D CNN}
+{\fontsize{24}{30}\selectfont
+\begin{tabular}{@{}l r r r@{}}
 \toprule
-\textbf{Model} & \textbf{How it reads the grid}\\
+Setting & LSTM & 2D CNN & Change\\
 \midrule
-Persistence & ``delay stays the same''\\
-Linear & ridge regression\\
-\textbf{LSTM} & 1D sequence of 32 values\\
-\textbf{CNN-2D} & 2D image, 3$\times$3 convs\\
-LSTM-stops & \emph{ablation}: 2D info, no conv\\
+Paper: Dresden bus & 54.4 & 35.9 & \hl{$-$34.1\%}\\
+Paper: Dresden tram & 53.8 & 34.5 & \hl{$-$36.0\%}\\
+Ours: route 111 & 83.1 & 84.6 & \hl{$+$1.7\%}\\
+Ours: route 28 & 97.0 & 96.8 & \hl{$-$0.2\%}\\
 \bottomrule
-\end{tabular}\\[12pt]
+\end{tabular}\par}
+\vspace{6pt}
+\begin{goal}The 2D gain did not reproduce\end{goal}
+\end{block}
+
+\begin{block}{Is Any Gap Real?}
+\centering
+\includegraphics[width=\linewidth]{../results/figures_poster/cnn_vs_lstm_ci.png}
+\raggedright
 \begin{itemize}
-  \item \textbf{Leakage guards:} split by date (test = June 2025); mask values a bus hadn't observed yet
-  \item 3 seeds per network; PyTorch on a Colab T4
-  \item \textbf{95\% CIs} by resampling whole test days
-  \item \textbf{vs.\ paper:} timepoints not all stops, 2 routes not a city, compact CNN, no period folding
+  \item Gaps of 0 to 3\,s vs.\ errors of 44 to 131\,s; significant ones mostly favor the LSTM
+  \item LSTM-stops $\approx$ LSTM everywhere $\Rightarrow$ the 2D arrangement adds no signal
 \end{itemize}
-\end{panel}
+\end{block}
 
-\begin{panel}{Errors by horizon (June 2025)}
-\centering\includegraphics[width=\linewidth]{../results/figures_poster/mae_vs_horizon.png}
-\figcap{\textbf{Fig.\,2} Test MAE, mean of 3 seeds. Networks beat persistence by 6 to 8\% (up to 24\% at peak, route 111). LSTM, LSTM-stops and CNN-2D overlap.}
-\end{panel}
-
-\begin{panel}{References}
-{\fontsize{24}{29}\selectfont\color{ink!80}
-[1] Z. Li, P. Wolf, M. Wang. ArrivalNet: Predicting city-wide bus/tram arrival time with two-dimensional temporal variation modeling. arXiv:2410.14742, 2024.\\[4pt]
-[2] MBTA Open Data Portal. Bus Arrival Departure Times 2025.\par}
-\end{panel}
-\vspace{-20pt}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.315\linewidth}\vspace{0pt}
-\begin{panel}{Result: the 2D gain did not reproduce}
-\centering\includegraphics[width=\linewidth]{../results/figures_poster/paper_vs_ours.png}
-\figcap{\textbf{Fig.\,3} MAE reduction of the 2D CNN over the LSTM, averaged over horizons. Paper: Tables II and III.}
-\end{panel}
-
-\begin{panel}{Is any gap real?}
-\centering\includegraphics[width=\linewidth]{../results/figures_poster/cnn_vs_lstm_ci.png}
-\figcap{\textbf{Fig.\,4} MAE difference vs.\ CNN-2D with 95\% CIs. Below 0: CNN-2D worse. Gaps are 0 to 3\,s.}
-\end{panel}
-
-\begin{panel}{Conclusion and future work}
+\begin{block}{Peak vs.\ Off-Peak (1 Ahead)}
+\centering
+{\fontsize{24}{30}\selectfont
+\begin{tabular}{@{}l l r r r@{}}
+\toprule
+Route & Period & Persist. & LSTM & CNN-2D\\
+\midrule
+111 & peak & 66.3 & \hl{50.6} & 54.3\\
+111 & off-peak & 42.9 & 41.7 & \hl{41.3}\\
+28 & peak & 64.4 & 63.5 & \hl{62.8}\\
+28 & off-peak & 53.2 & 51.2 & \hl{50.0}\\
+\bottomrule
+\end{tabular}\par}
+\vspace{8pt}\raggedright
 \begin{itemize}
-  \item 2D did \textbf{not} beat the LSTM: $+$1.7\% and $-$0.2\% vs.\ the paper's $-$34\%
-  \item Ablation: same 2D info in an LSTM $=$ no gain $\Rightarrow$ the 2D \emph{arrangement} isn't what helps here
-  \item Likely why: tiny 8$\times$4 grids (MBTA timepoints only), 50$\times$ less data, stricter time split (paper split randomly)
-  \item \textbf{Next:} stop-level data, longer histories, FFT period folding, more routes
+  \item Learning helps most at peak ($-$24\% on route 111)
 \end{itemize}
-
-\end{panel}
-\vspace{-20pt}
+\end{block}
+\vspace{-24pt}
 \end{minipage}
 \end{document}

@@ -18,14 +18,14 @@ C = {"LSTM": "#257de0", "CNN-2D": "#f47230", "LSTM-stops": "#00b894", "Linear": 
 MARK = {"LSTM": "o", "CNN-2D": "s", "LSTM-stops": "^", "Linear": "D", "Persistence": "x"}
 ORDER = ["Persistence", "Linear", "LSTM", "LSTM-stops", "CNN-2D"]
 ROUTES = [("111", "Route 111 Inbound"), ("28", "Route 28 Inbound")]
-INK, GRID = "#222222", "#e3e3e3"
+INK, GRID = "#1a1a1a", "#e3e3e3"
 
 # ArrivalNet (Li, Wolf & Wang, 2024), Tables II-III, average MAE in seconds
 PAPER = {"Dresden bus": (54.4, 35.85), "Dresden tram": (53.8, 34.45)}  # (LSTM, ArrivalNet-3 CNN)
 
 
 def style(kind):
-    s = 1.0 if kind == "report" else 2.8
+    s = 1.0 if kind == "report" else 2.6
     plt.rcParams.update({"font.size": 8 * s, "axes.titlesize": 8.5 * s, "axes.labelsize": 8 * s,
                          "xtick.labelsize": 7 * s, "ytick.labelsize": 7 * s, "legend.fontsize": 7 * s,
                          "axes.edgecolor": "#888888", "axes.labelcolor": INK, "text.color": INK,
@@ -79,7 +79,7 @@ def fig_mae_horizon(res_dir, out, s, size):
         ax.set_xticks([1, 2, 3, 4])
     axes[0].set_ylabel("Test MAE (seconds)")
     h, l = axes[0].get_legend_handles_labels()
-    ncol = 5 if s < 2 else 3
+    ncol = 5
     fig.legend(h, l, loc="upper center", ncol=ncol, frameon=False, bbox_to_anchor=(0.5, 1.0))
     fig.tight_layout(rect=(0, 0, 1, 0.88 if s < 2 else 0.85))
     fig.savefig(out, dpi=300)
@@ -145,9 +145,9 @@ if __name__ == "__main__":
     out = f"{a.results}/figures_{a.style}"
     os.makedirs(out, exist_ok=True)
     rep = a.style == "report"
-    fig_paper_vs_ours(a.results, f"{out}/paper_vs_ours.png", s, (3.4, 1.7) if rep else (10.8, 4.4))
-    fig_mae_horizon(a.results, f"{out}/mae_vs_horizon.png", s, (7.0, 2.4) if rep else (10.8, 4.8))
-    fig_ci(a.results, f"{out}/cnn_vs_lstm_ci.png", s, (3.4, 2.3) if rep else (10.8, 5.0))
+    fig_paper_vs_ours(a.results, f"{out}/paper_vs_ours.png", s, (3.4, 1.7) if rep else (9.0, 3.3))
+    fig_mae_horizon(a.results, f"{out}/mae_vs_horizon.png", s, (7.0, 2.4) if rep else (15.0, 4.7))
+    fig_ci(a.results, f"{out}/cnn_vs_lstm_ci.png", s, (3.4, 2.3) if rep else (9.0, 4.6))
     if a.data:
-        fig_grid(a.data, f"{out}/input_grid.png", s, (3.0, 2.4) if rep else (10.0, 6.4))
+        fig_grid(a.data, f"{out}/input_grid.png", s, (3.0, 2.4) if rep else (7.2, 5.0))
     print("figures written to", out)
