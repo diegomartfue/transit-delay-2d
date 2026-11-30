@@ -19,10 +19,11 @@ predict multi-stop delays better than a 1D LSTM?*
 code/
   src/mbta.py            raw MBTA CSVs -> one row per trip per timepoint (one route + direction)
   src/dataset.py         delay matrices, input windows, masking of not-yet-observed values, date split
-  src/models.py          LSTM, LSTM-stops (ablation), CNN-2D, ridge regression baseline
+  src/models.py          LSTM, LSTM-stops (ablation), CNN-2D, FoldCNN (FFT folding), ridge baseline
   src/run_experiment.py  training, evaluation, day-level bootstrap confidence intervals
   src/plots.py           per-route figures;   src/simulate.py  synthetic sanity-check data
   make_figures.py        summary figures for the poster and report
+  run_extra.py           follow-up experiments E1-E5;  summarize_extra.py  their tables and figures
   transit_delay_colab.ipynb   the full pipeline as a Colab notebook
 data/      how to get the data (raw files are not committed)
 results/   route_111/, route_28/ (metrics, CIs, figures), figures_report/, figures_poster/
@@ -77,6 +78,25 @@ about 10 minutes per route on a laptop CPU.
 - The ablation (LSTM-stops ≈ LSTM) shows the 2D *arrangement* of the same information gave no gain.
 
 Full tables: `results/route_*/metrics.csv`, `results/route_*/significance.csv`.
+
+## Follow-up experiments
+`code/run_extra.py` runs five follow-ups (also section 4 of the Colab notebook); `code/summarize_extra.py` writes
+`results/extra/summary.md` and figures.
+
+| # | Experiment | Question |
+|---|---|---|
+| E1 | Random train/test split (as in ArrivalNet) | Does the split explain the paper's large 2D gain? |
+| E2 | History length 4, 8, 16, 32 trips, CNN resized to ~76k params | Does the CNN catch up with bigger grids? |
+| E3 | Size-matched CNN, lr 5e-4, patience 8, all networks | Was the CNN under-sized or under-trained? |
+| E4 | Routes 66, 22, 23 | Does the result generalize? |
+| E5 | FoldCNN: FFT finds the strongest cycles, folds the sequence into 2D (TimesNet/ArrivalNet style) | Does learned period folding help? |
+
+```bash
+cd code
+python -m src.mbta /path/to/MBTA-Bus-Arrival-Departure-Times_2025-0{1..6}.csv --routes 111 28 66 22 23 --direction Inbound --outdir ../data
+python run_extra.py --data-dir ../data --out ../results/extra
+python summarize_extra.py --results ../results
+```
 
 ## Conclusion
 On two MBTA bus routes, a 2D representation of recent delays did not beat a 1D LSTM under matched inputs. Likely reasons for

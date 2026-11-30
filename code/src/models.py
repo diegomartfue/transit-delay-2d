@@ -69,5 +69,56 @@ class CNNModel(nn.Module):
         return self.head(torch.cat([z, extra], dim=1))
 
 
+def cnn_channels_for(target_params, P, K, H, n_extra=3):
+    """Pick the CNN's second-layer channel count so the whole CNN has about `target_params`
+    parameters (keeps the CNN the same size as the LSTM at any grid size)."""
+    fixed = 16 * 9 + 16 + 64 + 64 * H + H          # conv1 + head biases + last layer
+    per_ch = 16 * 9 + 1 + P * K * 64                # conv2 filter + its share of the head
+    return max(1, round((target_params - fixed - n_extra * 64) / per_ch))
+
+
+class FoldCNN(nn.Module):
+    """ArrivalNet / TimesNet-style period folding.
+
+    Takes the grid as ONE chronological 1D sequence (trip by trip), finds the k strongest
+    repeating cycles with an FFT, folds the sequence into a 2D (cycles x period) image for each
+    cycle length, runs a shared CNN on each image, and combines the k predictions weighted by
+    how strong each cycle is. Unlike CNN-2D, the 2D layout is discovered from the data.
+    """
+
+    def __init__(self, P, K, H, n_extra=3, ch=32, k=2, pool=(4, 4)):
+        super().__init__()
+        self.k = k
+        self.conv = nn.Sequential(
+            nn.Conv2d(1, 16, 3, padding=1), nn.ReLU(),
+            nn.Conv2d(16, ch, 3, padding=1), nn.ReLU(),
+            nn.AdaptiveAvgPool2d(pool),                 # fixed size whatever the fold shape
+        )
+        self.head = nn.Sequential(nn.Linear(ch * pool[0] * pool[1] + n_extra, 64), nn.ReLU(),
+                                  nn.Linear(64, H))
+        self.last_periods = None
+
+    def forward(self, grid, extra):
+        B = grid.shape[0]
+        x = grid.reshape(B, -1)                         # (B, T) chronological sequence
+        T = x.shape[1]
+        amp = torch.fft.rfft(x, dim=1).abs().mean(0)    # average spectrum over the batch
+        amp[:2] = 0     # ignore the mean (f=0) and the whole-sequence cycle (f=1), which would not fold
+        k = min(self.k, len(amp) - 1)
+        top = torch.topk(amp, k).indices
+        weights = torch.softmax(amp[top], dim=0)
+        outs, periods = [], []
+        for f in top.tolist():
+            p = max(2, T // max(f, 1))                  # period length in time steps
+            rows = -(-T // p)                           # ceil(T / p)
+            pad = rows * p - T
+            xp = torch.cat([x.new_zeros(B, pad), x], dim=1) if pad else x
+            z = self.conv(xp.reshape(B, 1, rows, p)).flatten(1)
+            outs.append(self.head(torch.cat([z, extra], dim=1)))
+            periods.append(p)
+        self.last_periods = periods
+        return sum(w * o for w, o in zip(weights, outs))
+
+
 def n_params(m):
     return sum(p.numel() for p in m.parameters())

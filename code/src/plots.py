@@ -10,8 +10,8 @@ import matplotlib.pyplot as plt
 
 R = sys.argv[1] if len(sys.argv) > 1 else "results"
 LABEL = sys.argv[2] if len(sys.argv) > 2 else "SYNTHETIC data"
-COLORS = {"Persistence": "#8a8a8a", "Linear": "#2e9e6b", "LSTM": "#2a6fdb",
-          "LSTM-stops": "#8e5bd6", "CNN-2D": "#e0752d"}
+COLORS = {"Persistence": "#8a8a8a", "Linear": "#f2a600", "LSTM": "#257de0",
+          "LSTM-stops": "#00b894", "CNN-2D": "#f47230", "FoldCNN": "#ee7fac"}
 ORDER = [m for m in COLORS]
 
 res = pd.read_csv(f"{R}/metrics.csv")

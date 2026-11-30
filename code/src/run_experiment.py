@@ -17,12 +17,14 @@ import torch
 import torch.nn as nn
 
 from src.dataset import load_days, make_windows, chronological_split
-from src.models import LSTMModel, LSTMStopsModel, CNNModel, fit_linear, n_params
+from src.models import LSTMModel, LSTMStopsModel, CNNModel, FoldCNN, fit_linear, n_params, cnn_channels_for
 
 torch.set_num_threads(os.cpu_count() or 1)
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-NEURAL = [("LSTM", LSTMModel), ("LSTM-stops", LSTMStopsModel), ("CNN-2D", CNNModel)]
+NEURAL = {"LSTM": LSTMModel, "LSTM-stops": LSTMStopsModel, "CNN-2D": CNNModel, "FoldCNN": FoldCNN}
+ALL_MODELS = ["Persistence", "Linear", "LSTM", "LSTM-stops", "CNN-2D", "FoldCNN"]
 COMPARISONS = [("LSTM", "CNN-2D"), ("LSTM-stops", "CNN-2D"), ("LSTM", "LSTM-stops"),
+               ("LSTM", "FoldCNN"), ("FoldCNN", "CNN-2D"),
                ("LSTM", "Linear"), ("CNN-2D", "Linear"), ("Linear", "Persistence")]
 
 
@@ -31,6 +33,7 @@ def to_tensors(w, g_scale, y_scale):
 
 
 def train_model(model, tr, va, epochs=30, patience=5, bs=256, lr=1e-3, seed=0):
+    """Adam + MSE; keeps the weights with the best validation loss (early stopping)."""
     torch.manual_seed(seed)
     opt = torch.optim.Adam(model.parameters(), lr=lr)
     loss_fn = nn.MSELoss()
@@ -80,6 +83,16 @@ def main():
     ap.add_argument("--H", type=int, default=4, help="timepoints ahead to predict")
     ap.add_argument("--seeds", type=int, default=3)
     ap.add_argument("--drop-last-stop", action="store_true", help="exclude the terminal timepoint")
+    ap.add_argument("--split", choices=["date", "random"], default="date",
+                    help="date: train on earlier days, test on later days (default). random: windows "
+                         "assigned to train/val/test at random, as in ArrivalNet")
+    ap.add_argument("--models", nargs="+", default=["Persistence", "Linear", "LSTM", "LSTM-stops", "CNN-2D"],
+                    choices=ALL_MODELS)
+    ap.add_argument("--cnn-params", type=int, default=0,
+                    help="size the CNN to about this many parameters (0 = fixed 24 channels)")
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--patience", type=int, default=5)
+    ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--out", default="results")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -90,11 +103,23 @@ def main():
         simulate().to_csv(a.data, index=False)
 
     days = load_days(a.data, drop_last_stop=a.drop_last_stop)
-    tr_d, va_d, te_d = chronological_split(days)
-    print(f"days: train {len(tr_d)} ({tr_d[0]['date'].date()}..{tr_d[-1]['date'].date()}), "
-          f"val {len(va_d)}, test {len(te_d)} ({te_d[0]['date'].date()}..{te_d[-1]['date'].date()}) | "
-          f"timepoints used: {days[0]['D'].shape[1]}")
-    W = {k: make_windows(d, a.P, a.K, a.H) for k, d in [("train", tr_d), ("val", va_d), ("test", te_d)]}
+    if a.split == "date":
+        tr_d, va_d, te_d = chronological_split(days)
+        print(f"days: train {len(tr_d)} ({tr_d[0]['date'].date()}..{tr_d[-1]['date'].date()}), "
+              f"val {len(va_d)}, test {len(te_d)} ({te_d[0]['date'].date()}..{te_d[-1]['date'].date()}) | "
+              f"timepoints used: {days[0]['D'].shape[1]}")
+        W = {k: make_windows(d, a.P, a.K, a.H) for k, d in [("train", tr_d), ("val", va_d), ("test", te_d)]}
+    else:
+        # random split of windows (ArrivalNet style): the same days appear in train and test
+        allw = make_windows(days, a.P, a.K, a.H)
+        n = len(allw["y"])
+        perm = np.random.default_rng(0).permutation(n)
+        cut1, cut2 = int(0.70 * n), int(0.85 * n)
+        parts = {"train": perm[:cut1], "val": perm[cut1:cut2], "test": perm[cut2:]}
+        W = {k: {f: (v[idx] if isinstance(v, np.ndarray) else v) for f, v in allw.items()}
+             for k, idx in parts.items()}
+        print(f"RANDOM split over {len(days)} days ({days[0]['date'].date()}..{days[-1]['date'].date()}) | "
+              f"timepoints used: {days[0]['D'].shape[1]}")
     print({k: len(v["y"]) for k, v in W.items()}, "samples | device:", DEVICE,
           f"| hidden (not-yet-known) grid cells: {W['train']['masked_share']:.1%}")
 
@@ -108,25 +133,33 @@ def main():
     preds = {"Persistence": [np.repeat(te["cur"][:, None], a.H, axis=1)]}
     info = {}
 
-    lin, alpha, vmse = fit_linear(W["train"]["grid"] / g_scale, W["train"]["extra"], W["train"]["y"] / y_scale,
-                                  W["val"]["grid"] / g_scale, W["val"]["extra"], W["val"]["y"] / y_scale)
-    preds["Linear"] = [te["cur"][:, None] + lin(te["grid"] / g_scale, te["extra"]) * y_scale]
-    info["Linear"] = {"params": (a.P * a.K + 4) * a.H, "alpha": alpha, "val_mse": round(vmse, 4)}
-    print(f"Linear: ridge alpha {alpha}, val MSE {vmse:.4f}")
+    if "Linear" in a.models:
+        lin, alpha, vmse = fit_linear(W["train"]["grid"] / g_scale, W["train"]["extra"], W["train"]["y"] / y_scale,
+                                      W["val"]["grid"] / g_scale, W["val"]["extra"], W["val"]["y"] / y_scale)
+        preds["Linear"] = [te["cur"][:, None] + lin(te["grid"] / g_scale, te["extra"]) * y_scale]
+        info["Linear"] = {"params": (a.P * a.K + 4) * a.H, "alpha": alpha, "val_mse": round(vmse, 4)}
+        print(f"Linear: ridge alpha {alpha}, val MSE {vmse:.4f}")
 
-    for name, cls in NEURAL:
+    for name in [m for m in a.models if m in NEURAL]:
+        cls = NEURAL[name]
         preds[name] = []
         for seed in range(a.seeds):
             torch.manual_seed(seed)
-            m = cls(a.P, a.K, a.H).to(DEVICE)
+            if name == "CNN-2D" and a.cnn_params:
+                m = cls(a.P, a.K, a.H, ch=cnn_channels_for(a.cnn_params, a.P, a.K, a.H)).to(DEVICE)
+            else:
+                m = cls(a.P, a.K, a.H).to(DEVICE)
             t0 = time.time()
-            m, ep, vloss = train_model(m, T["train"], T["val"], seed=seed)
+            m, ep, vloss = train_model(m, T["train"], T["val"], epochs=a.epochs, patience=a.patience,
+                                       lr=a.lr, seed=seed)
             m.eval()
             with torch.no_grad():
                 d = m(T["test"][0], T["test"][1]).cpu().numpy() * y_scale
             preds[name].append(te["cur"][:, None] + d)
-            info.setdefault(name, {"params": n_params(m), "runs": []})["runs"].append(
-                dict(seed=seed, epochs=ep, val_mse=round(vloss, 4), secs=round(time.time() - t0, 1)))
+            run = dict(seed=seed, epochs=ep, val_mse=round(vloss, 4), secs=round(time.time() - t0, 1))
+            if name == "FoldCNN":
+                run["fft_periods"] = m.last_periods        # cycle lengths found on the test set
+            info.setdefault(name, {"params": n_params(m), "runs": []})["runs"].append(run)
             print(f"{name} seed {seed}: {ep} epochs, val MSE {vloss:.4f}, {time.time() - t0:.0f}s")
 
     # --- metrics per model / subset / horizon (mean ± std over seeds) ---
@@ -148,7 +181,7 @@ def main():
     # --- significance: day-level bootstrap of MAE differences ---
     boot = {n: day_bootstrap(np.abs(np.stack(p) - true[None]), te["day"]) for n, p in preds.items()}
     brows = []
-    for A, B in COMPARISONS:
+    for A, B in [c for c in COMPARISONS if c[0] in preds and c[1] in preds]:
         diff = boot[A] - boot[B]                            # negative = A has lower error
         for h in range(a.H):
             lo, hi = np.percentile(diff[:, h], [2.5, 97.5])
@@ -166,14 +199,14 @@ def main():
     np.savez(f"{a.out}/test_predictions.npz", true=true, cur=te["cur"], peak=te["peak"],
              **{k.replace("-", "_"): np.mean(v, axis=0) for k, v in preds.items()})
 
-    order = ["Persistence", "Linear", "LSTM", "LSTM-stops", "CNN-2D"]
+    order = [m for m in ALL_MODELS if m in preds]
     print("\nTest MAE (seconds), rows = timepoints ahead:")
     print(res[res.subset == "all"].pivot(index="horizon", columns="model", values="mae_mean")[order].round(1))
     print("\nMAE difference A - B with 95% CI over test days (negative = A better; * = CI excludes 0):")
     bres["txt"] = bres.apply(lambda r: f"{r.mae_diff:+6.1f} [{r.ci_low:+.1f}, {r.ci_high:+.1f}]"
                              + ("*" if r.significant else " "), axis=1)
     print(bres.pivot(index="comparison", columns="horizon", values="txt")
-          .loc[[f"{A} - {B}" for A, B in COMPARISONS]].to_string())
+          .loc[list(dict.fromkeys(bres.comparison))].to_string())
 
 
 if __name__ == "__main__":
