@@ -1,0 +1,129 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,margin=0.75in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlist{nosep,leftmargin=1.2em}
+\setlength{\parskip}{2pt}
+\setlength{\parindent}{0pt}
+\usepackage{titlesec}
+\titlespacing*{\section}{0pt}{5pt}{2pt}
+\titleformat{\section}{\normalsize\bfseries}{\thesection.}{0.4em}{}
+
+\begin{document}
+\begin{center}
+{\large\bfseries Does 2D Temporal Modeling Help Bus-Delay Prediction?\\A Reproduction of ArrivalNet on MBTA Data}\\[2pt]
+Diego Martinez, Isabella Qui\~nones \quad$\cdot$\quad AI for Scientific Discovery, UTEP, Fall 2026\\
+{\small Code: \url{https://github.com/diegomartfue/transit-delay-2d}}
+\end{center}
+\vspace{-4pt}
+
+\section{Introduction}
+Accurate bus arrival predictions make transit more usable, yet delays propagate along a route and recur by time of day, so
+they are hard to forecast. ArrivalNet (Li, Wolf \& Wang, 2024) addresses this by folding a 1D sequence of arrival
+observations into a 2D layout, so that a vision backbone (a CNN or a Swin Transformer) can model short-range and periodic
+variation together. Trained on 125 days of city-wide Dresden data (about 5M sequences), it reports large improvements over
+ARIMA, LSTM, Transformer and TCN baselines.
+
+\section{Chosen Result}
+We reproduce ArrivalNet's comparison against the LSTM baseline (Tables II and III): its CNN variant lowers average MAE from
+54.4\,s to 35.85\,s on buses (\textbf{$-$34\%}) and from 53.8\,s to 34.45\,s on trams (\textbf{$-$36\%}). This is the core
+evidence that the 2D representation, not just a bigger model, is what helps. We ask a narrower, controlled version:
+\emph{with identical inputs and similar model size, does a 2D representation predict multi-stop delays better than a 1D LSTM?}
+
+\section{Methodology}
+\textbf{Data.} MBTA \emph{Bus Arrival Departure Times 2025}: scheduled and actual departure times at each \emph{timepoint}
+(major stop). We used January to June 2025 for routes 111 and 28 (Inbound), with delay = actual $-$ scheduled. We kept trips on
+each route's main timepoint pattern (31.3k and 17.2k trips) and \textbf{excluded the terminal timepoint}: schedule slack there
+makes delays collapse to about zero, and an early run showed models ``winning'' simply by learning this quirk.
+
+\textbf{Task and input.} When a bus reaches timepoint $s$, predict its delay at the next 1 to 4 timepoints. Every model gets the
+same input: an $8\times4$ grid of delays (last 8 trips on the route $\times$ last 4 timepoints) plus time of day and route position.
+Buses sometimes pass each other, so a previous trip may not have reached a stop yet; such not-yet-observed cells (1.7 to 2.2\%) are
+masked to prevent leakage. Models predict the change from the current delay.
+
+\textbf{Models.} \emph{Persistence} (delay stays the same); \emph{ridge regression}; \emph{LSTM} reading the grid as one 32-step 1D
+sequence (76k parameters); \emph{CNN-2D}, two $3\times3$ conv layers over the grid as an image (53k); and an ablation,
+\emph{LSTM-stops}, which reads the grid stop by stop with the 8 trips as features (79k). LSTM-stops sees the 2D structure without
+convolution, so it separates ``2D arrangement'' from ``CNN architecture''. Networks use Adam, MSE loss and early stopping, with
+3 seeds each.
+
+\textbf{Evaluation.} Chronological split by day: Jan 1 to May 6 train, May 7 to Jun 2 validation, Jun 3 to 30 test (28 days;
+8.2k and 6.8k test windows). We report MAE and RMSE in seconds per horizon and for peak vs.\ off-peak, plus 95\% confidence
+intervals for MAE differences by bootstrapping whole test days (windows within a day are correlated).
+
+\textbf{Changes from the paper.} Timepoints instead of every stop; two routes instead of a city; a compact CNN instead of full
+ArrivalNet (no FFT period folding, no traffic-signal features); and a chronological rather than random train/test split.
+
+\section{Results and Analysis}
+\begin{table}[t]
+\centering\small
+\caption{Test MAE (s), June 2025, mean of 3 seeds. Bold = best per row.}
+\label{tab:mae}
+\begin{tabular}{llrrrrr}
+\toprule
+Route & Ahead & Persistence & Linear & LSTM & LSTM-stops & CNN-2D\\
+\midrule
+111 & 1 & 48.8 & 50.1 & 44.0 & \textbf{43.4} & 44.6\\
+111 & 2 & 80.5 & 78.4 & 69.8 & \textbf{69.1} & 69.9\\
+111 & 3 & 99.8 & 100.5 & 91.1 & \textbf{90.2} & 93.4\\
+111 & 4 & 131.4 & 136.3 & \textbf{127.7} & 128.0 & 130.4\\
+\midrule
+28 & 1 & 56.0 & 54.7 & 54.3 & 54.5 & \textbf{53.2}\\
+28 & 2 & 97.0 & 93.9 & \textbf{90.9} & 91.0 & 91.5\\
+28 & 3 & 122.6 & 117.6 & 112.3 & 112.4 & \textbf{112.0}\\
+28 & 4 & 146.7 & 136.2 & \textbf{130.7} & 131.3 & \textbf{130.7}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.47\textwidth}\includegraphics[width=\linewidth]{../results/figures_report/paper_vs_ours.png}
+\caption{Average-MAE gain of the 2D CNN over the LSTM.}\end{subfigure}\hfill
+\begin{subfigure}[t]{0.47\textwidth}\includegraphics[width=\linewidth]{../results/figures_report/cnn_vs_lstm_ci.png}
+\caption{MAE differences vs.\ CNN-2D with 95\% CIs over test days.}\end{subfigure}
+\caption{ArrivalNet reports a 34 to 36\% gain from 2D modeling; on MBTA data we see none.}
+\label{fig:main}
+\end{figure}
+
+\textbf{The 2D advantage did not reproduce.} Averaged over horizons, CNN-2D was 1.7\% \emph{worse} than the LSTM on route 111
+and 0.2\% better on route 28, against 34 to 36\% in the paper (Fig.~\ref{fig:main}a). Differences are 0 to 3\,s against errors of
+44 to 131\,s. The significant ones mostly favor the LSTM (route 111, 3 and 4 timepoints ahead, about 2.5\,s); the only significant
+CNN win is 1.1\,s on route 28 one timepoint ahead (Fig.~\ref{fig:main}b).
+
+\textbf{The ablation explains it.} LSTM-stops matched the LSTM everywhere (no significant difference) and was never worse than
+CNN-2D at 3 to 4 timepoints ahead. Giving a model the 2D structure did not help, so the 2D \emph{arrangement} itself adds nothing
+here, and convolution is, if anything, the weaker learner.
+
+\textbf{Learning still helps.} Networks beat persistence by 6 to 8\% on average and by up to 24\% at peak hours on route 111
+(66.3 to 50.6\,s one timepoint ahead), and beat ridge regression at nearly every horizon. On route 111 ridge regression was no
+better than persistence, so the gains come from nonlinear structure.
+
+\textbf{Why the gap with the paper.} (i) MBTA reports only 9 to 10 timepoints per trip, so our grids are $8\times4$, too small for
+convolutional or periodic structure to matter; ArrivalNet uses every stop and longer sequences. (ii) We have about 50 times fewer
+training sequences. (iii) Our CNN is a compact stand-in without period folding or traffic-signal inputs. (iv) ArrivalNet splits train and
+test randomly, letting a model see the same days during training and testing; our chronological split is stricter and may
+penalize higher-capacity models. Absolute MAEs are not directly comparable (their arrival-time targets vs.\ our delays, different
+cities and horizons), so we compare relative gains.
+
+\section{Reflections}
+\textbf{Lessons.} Two pitfalls would have produced misleading wins: the terminal-stop quirk inflated 4-stop-ahead gains, and
+buses passing each other (about 5\% of consecutive trips) would have leaked future values without masking. Day-level bootstrap intervals were
+essential: many apparent differences of 1 to 2\,s were noise. \textbf{What we would change.} The CNN ended with fewer parameters than
+the LSTMs (53k vs.\ 76k) and one seed stopped early after 6 epochs, so tuning its learning rate and size would make the
+comparison tighter. \textbf{Future work.} Longer histories (16 to 32 trips) and stop-level AVL data, where 2D structure has
+more room to help; ArrivalNet-style FFT period folding; and more routes and directions.
+
+\section*{References}
+\small
+[1] Z.~Li, P.~Wolf, M.~Wang. ArrivalNet: Predicting city-wide bus/tram arrival time with two-dimensional temporal variation
+modeling. arXiv:2410.14742, 2024.\\
+{[2]} Massachusetts Bay Transportation Authority. MBTA Bus Arrival Departure Times 2025. MBTA Open Data Portal, 2025.\\
+{[3]} S.~Hochreiter, J.~Schmidhuber. Long short-term memory. \emph{Neural Computation}, 9(8):1735--1780, 1997.
+\end{document}

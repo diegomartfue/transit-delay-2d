@@ -1,0 +1,128 @@
+% Compile with xelatex. 36 x 24 in landscape poster. Body 30pt, headings 48pt, captions 26pt.
+\documentclass{article}
+\usepackage[paperwidth=36in,paperheight=24in,margin=0.7in]{geometry}
+\usepackage{fontspec}
+\setmainfont{Inter}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+
+\definecolor{ink}{HTML}{222222}
+\definecolor{blue}{HTML}{1B64BE}
+\definecolor{orange}{HTML}{C9541A}
+\definecolor{panel}{HTML}{F4F6F9}
+
+\newcommand{\body}{\fontsize{27}{33}\selectfont}
+\newcommand{\figcap}[1]{\par{\fontsize{24}{29}\selectfont\color{ink!80}#1\par}}
+\setlist[itemize]{leftmargin=1.1em,itemsep=3pt,topsep=4pt,label={\color{blue}$\bullet$}}
+
+\newtcolorbox{panel}[1]{enhanced,colback=panel,colframe=panel,arc=6pt,boxrule=0pt,
+  left=22pt,right=22pt,top=12pt,bottom=14pt,before skip=0pt,after skip=20pt,
+  title={\fontsize{40}{48}\selectfont\bfseries #1},coltitle=white,colbacktitle=blue,
+  attach boxed title to top left={yshift=-2pt},boxed title style={arc=6pt,boxrule=0pt,left=16pt,right=16pt,top=8pt,bottom=8pt}}
+
+\begin{document}
+\color{ink}\body
+% ---------- title band ----------
+\begin{tcolorbox}[colback=blue,colframe=blue,arc=0pt,boxrule=0pt,left=30pt,right=30pt,top=24pt,bottom=24pt,after skip=22pt]
+\color{white}
+{\fontsize{74}{86}\selectfont\bfseries Does 2D Temporal Modeling Help Bus-Delay Prediction?\par}
+\vspace{10pt}
+{\fontsize{42}{50}\selectfont Reproducing ArrivalNet's 2D-vs-LSTM result on Boston (MBTA) bus data\par}
+\vspace{14pt}
+{\fontsize{36}{44}\selectfont Diego Martinez,\ Isabella Qui\~nones \qquad|\qquad AI for Scientific Discovery, UTEP, Fall 2026 \qquad|\qquad github.com/diegomartfue/transit-delay-2d\par}
+\end{tcolorbox}
+
+% ---------- three columns ----------
+\begin{minipage}[t]{0.315\linewidth}\vspace{0pt}
+\begin{panel}{Motivation}
+\begin{itemize}
+  \item Bus delays spread along a route and repeat by time of day, so riders get unreliable arrival times.
+  \item \textbf{ArrivalNet} (Li, Wolf \& Wang, 2024) folds 1D arrival sequences into \textbf{2D} so a CNN can learn short-range and periodic patterns.
+  \item On 125 days of Dresden data it beats ARIMA, LSTM, Transformer and TCN.
+\end{itemize}
+\end{panel}
+
+\begin{panel}{Result we reproduce}
+\begin{tcolorbox}[colback=white,colframe=blue,boxrule=2pt,arc=4pt,left=14pt,right=14pt,top=10pt,bottom=10pt]
+ArrivalNet (CNN) vs.\ LSTM, average MAE:\\[6pt]
+\textbf{Bus:} 54.4\,s $\rightarrow$ 35.9\,s \hfill \textbf{\color{blue}$-$34\%}\\
+\textbf{Tram:} 53.8\,s $\rightarrow$ 34.5\,s \hfill \textbf{\color{blue}$-$36\%}
+\end{tcolorbox}
+\vspace{10pt}
+\textbf{Our question:} with the \emph{same inputs} and similar size, does a 2D representation beat a 1D LSTM?
+\end{panel}
+
+\begin{panel}{Data and input}
+\begin{itemize}
+  \item MBTA \emph{Bus Arrival Departure Times 2025}, Jan to Jun, routes \textbf{111} and \textbf{28}
+  \item Delay = actual $-$ scheduled at each timepoint
+  \item Terminal stop dropped (schedule slack hides real delay)
+\end{itemize}
+\vspace{8pt}
+\centering\includegraphics[width=0.8\linewidth]{../results/figures_poster/input_grid.png}
+\figcap{\textbf{Fig.\,1} One real input: delays (min) for the last 8 buses $\times$ last 4 timepoints, morning peak, route 111. Every model sees this grid.}
+\end{panel}
+\vspace{-20pt}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.315\linewidth}\vspace{0pt}
+\begin{panel}{Method}
+\textbf{Task:} bus reaches timepoint $s$ $\rightarrow$ predict its delay 1 to 4 timepoints ahead.\\[10pt]
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Model} & \textbf{How it reads the grid}\\
+\midrule
+Persistence & ``delay stays the same''\\
+Linear & ridge regression\\
+\textbf{LSTM} & 1D sequence of 32 values\\
+\textbf{CNN-2D} & 2D image, 3$\times$3 convs\\
+LSTM-stops & \emph{ablation}: 2D info, no conv\\
+\bottomrule
+\end{tabular}\\[12pt]
+\begin{itemize}
+  \item \textbf{Leakage guards:} split by date (test = June 2025); mask values a bus hadn't observed yet
+  \item 3 seeds per network; PyTorch on a Colab T4
+  \item \textbf{95\% CIs} by resampling whole test days
+  \item \textbf{vs.\ paper:} timepoints not all stops, 2 routes not a city, compact CNN, no period folding
+\end{itemize}
+\end{panel}
+
+\begin{panel}{Errors by horizon (June 2025)}
+\centering\includegraphics[width=\linewidth]{../results/figures_poster/mae_vs_horizon.png}
+\figcap{\textbf{Fig.\,2} Test MAE, mean of 3 seeds. Networks beat persistence by 6 to 8\% (up to 24\% at peak, route 111). LSTM, LSTM-stops and CNN-2D overlap.}
+\end{panel}
+
+\begin{panel}{References}
+{\fontsize{24}{29}\selectfont\color{ink!80}
+[1] Z. Li, P. Wolf, M. Wang. ArrivalNet: Predicting city-wide bus/tram arrival time with two-dimensional temporal variation modeling. arXiv:2410.14742, 2024.\\[4pt]
+[2] MBTA Open Data Portal. Bus Arrival Departure Times 2025.\par}
+\end{panel}
+\vspace{-20pt}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.315\linewidth}\vspace{0pt}
+\begin{panel}{Result: the 2D gain did not reproduce}
+\centering\includegraphics[width=\linewidth]{../results/figures_poster/paper_vs_ours.png}
+\figcap{\textbf{Fig.\,3} MAE reduction of the 2D CNN over the LSTM, averaged over horizons. Paper: Tables II and III.}
+\end{panel}
+
+\begin{panel}{Is any gap real?}
+\centering\includegraphics[width=\linewidth]{../results/figures_poster/cnn_vs_lstm_ci.png}
+\figcap{\textbf{Fig.\,4} MAE difference vs.\ CNN-2D with 95\% CIs. Below 0: CNN-2D worse. Gaps are 0 to 3\,s.}
+\end{panel}
+
+\begin{panel}{Conclusion and future work}
+\begin{itemize}
+  \item 2D did \textbf{not} beat the LSTM: $+$1.7\% and $-$0.2\% vs.\ the paper's $-$34\%
+  \item Ablation: same 2D info in an LSTM $=$ no gain $\Rightarrow$ the 2D \emph{arrangement} isn't what helps here
+  \item Likely why: tiny 8$\times$4 grids (MBTA timepoints only), 50$\times$ less data, stricter time split (paper split randomly)
+  \item \textbf{Next:} stop-level data, longer histories, FFT period folding, more routes
+\end{itemize}
+
+\end{panel}
+\vspace{-20pt}
+\end{minipage}
+\end{document}

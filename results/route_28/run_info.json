@@ -1,0 +1,97 @@
+{
+  "args": {
+    "data": "data/mbta_28_inbound.csv",
+    "P": 8,
+    "K": 4,
+    "H": 4,
+    "seeds": 3,
+    "drop_last_stop": true,
+    "out": "results_28"
+  },
+  "g_scale": 363.11932373046875,
+  "y_scale": 144.9354248046875,
+  "models": {
+    "Linear": {
+      "params": 144,
+      "alpha": 1000,
+      "val_mse": 1.0258
+    },
+    "LSTM": {
+      "params": 75780,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 30,
+          "val_mse": 0.9542,
+          "secs": 15.3
+        },
+        {
+          "seed": 1,
+          "epochs": 26,
+          "val_mse": 0.9517,
+          "secs": 11.9
+        },
+        {
+          "seed": 2,
+          "epochs": 19,
+          "val_mse": 0.9593,
+          "secs": 8.7
+        }
+      ]
+    },
+    "LSTM-stops": {
+      "params": 79364,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 20,
+          "val_mse": 0.956,
+          "secs": 6.7
+        },
+        {
+          "seed": 1,
+          "epochs": 20,
+          "val_mse": 0.9598,
+          "secs": 6.9
+        },
+        {
+          "seed": 2,
+          "epochs": 20,
+          "val_mse": 0.9615,
+          "secs": 6.9
+        }
+      ]
+    },
+    "CNN-2D": {
+      "params": 53308,
+      "runs": [
+        {
+          "seed": 0,
+          "epochs": 15,
+          "val_mse": 0.974,
+          "secs": 3.9
+        },
+        {
+          "seed": 1,
+          "epochs": 13,
+          "val_mse": 0.9813,
+          "secs": 3.6
+        },
+        {
+          "seed": 2,
+          "epochs": 14,
+          "val_mse": 0.9696,
+          "secs": 3.8
+        }
+      ]
+    }
+  },
+  "n_samples": {
+    "train": 30449,
+    "val": 6611,
+    "test": 6770
+  },
+  "n_test_days": 28,
+  "test_peak_share": 0.2514032496307238,
+  "masked_share": 0.022122031922230615
+}

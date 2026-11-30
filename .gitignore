@@ -1,0 +1,17 @@
+# data (download per data/README.md)
+data/*.csv
+data/*.zip
+raw/
+# python / notebooks
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+# latex build files
+*.aux
+*.log
+*.out
+*.synctex.gz
+*.fls
+*.fdb_latexmk
+.DS_Store
