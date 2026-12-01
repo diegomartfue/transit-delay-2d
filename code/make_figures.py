@@ -201,7 +201,7 @@ if __name__ == "__main__":
     fig_mae_horizon(a.results, f"{out}/mae_vs_horizon.png", s, (7.0, 2.4) if rep else (15.0, 4.7))
     fig_ci(a.results, f"{out}/cnn_vs_lstm_ci.png", s, (3.4, 2.3) if rep else (9.0, 4.6))
     if os.path.exists(f"{a.results}/extra/history"):
-        fig_ruled_out(a.results, f"{out}/ruled_out.png", s, (3.5, 2.4) if rep else (9.0, 5.4))
+        fig_ruled_out(a.results, f"{out}/ruled_out.png", s, (3.5, 2.4) if rep else (9.0, 8.4))
     if a.data:
         fig_grid(a.data, f"{out}/input_grid.png", s, (3.0, 2.4) if rep else (7.2, 5.0))
     print("figures written to", out)
