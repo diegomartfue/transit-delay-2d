@@ -65,60 +65,42 @@
 % ================= LEFT COLUMN =================
 \begin{minipage}[t]{9.1in}\vspace{0pt}
 \begin{block}{Introduction \& Motivation}
+Bus delays spread along a route and recur by time of day, making arrival predictions unreliable.
+\sub{ArrivalNet's idea (Li, Wolf \& Wang, 2024):}
 \begin{itemize}
-  \item Bus delays spread along a route and peak at rush hour
-  \item \textbf{ArrivalNet} (Li et al., 2024) folds arrival history into \textbf{2D} for a CNN: \textbf{$-$34\%} error vs.\ an LSTM
+  \item Fold a 1D sequence of arrivals into a \textbf{2D layout}
+  \item A CNN learns short-range \emph{and} periodic variation
 \end{itemize}
-\begin{goal}Goal: does that 2D gain hold on\\Boston (MBTA) buses?\end{goal}
+\sub{Result we reproduce:} 2D CNN vs.\ LSTM: \textbf{$-$34\%} MAE (bus), \textbf{$-$36\%} (tram)\par
+\begin{goal}Goal: test the 2D gain on MBTA buses\\with matched inputs and model size\end{goal}
 \end{block}
 
 \begin{block}[orange]{Research Questions}
-\hl{RQ1:} Does 2D beat a 1D LSTM on MBTA buses?\\[6pt]
-\hl{RQ2:} Is it the 2D \emph{arrangement} or the \emph{CNN}?\\[6pt]
-\hl{RQ3:} If 2D fails, what explains the gap?
+\hl{RQ1:} Does a 2D representation of recent delays predict multi-stop bus delays better than a 1D LSTM?\\[8pt]
+\hl{RQ2:} If so, is it the 2D \emph{arrangement} of the data or the \emph{CNN architecture} that helps?
 \end{block}
 
 \begin{block}{Methodology}
+\textbf{Task:} a bus reaches timepoint $s$; predict its delay 1 to 4 timepoints ahead.
+\sub{Dataset \& Setup:}
 \begin{itemize}
-  \item 6 months, 5 routes; \textbf{test $=$ June 2025}
-  \item Same 8$\times$4 input for all 5 models (Fig.\ 1)
-  \item MAE per horizon; \textbf{95\% CIs} over test days
+  \item MBTA arrival data, Jan to Jun 2025, routes 111 \& 28 (48k trips)
+  \item Delay $=$ actual $-$ scheduled; terminal stop dropped
+  \item Split by date; \textbf{test $=$ June 2025} (28 days)
 \end{itemize}
-\end{block}
-
-\begin{block}{Peak vs.\ Off-Peak (1 Ahead, s)}
-\centering
-{\fontsize{24}{30}\selectfont
-\begin{tabular}{@{}l l r r r@{}}
-\toprule
-Route & Period & Persist. & LSTM & CNN-2D\\
-\midrule
-111 & peak & 66.3 & \hl{50.6} & 54.3\\
-111 & off-peak & 42.9 & 41.7 & \hl{41.3}\\
-28 & peak & 64.4 & 63.5 & \hl{62.8}\\
-28 & off-peak & 53.2 & 51.2 & \hl{50.0}\\
-\bottomrule
-\end{tabular}\par}
-\vspace{6pt}\raggedright
-Learning helps most at rush hour: $-$24\% vs.\ persistence on route 111.
-\end{block}
-
-\begin{block}[orange]{Pitfalls We Caught}
+\sub{Evaluation Metrics:}
 \begin{itemize}
-  \item \textbf{Terminal stop:} schedule slack faked a 4-stop win
-  \item \textbf{Buses passing:} 5\% would leak future data; masked
-  \item \textbf{Random split:} inflates accuracy up to 13\%
+  \item \textbf{MAE / RMSE} (s) per horizon; peak vs.\ off-peak
+  \item \textbf{95\% CIs} by resampling test days; 3 seeds; Colab T4
 \end{itemize}
 \end{block}
 
 \begin{block}{Conclusions}
-\begin{itemize}
-  \item \textbf{RQ1:} 2D did \textbf{not} beat the LSTM
-  \item \textbf{RQ2:} the 2D arrangement adds nothing
-  \item \textbf{RQ3:} not the split, size, history, routes or folding; it's the data
-\end{itemize}
-\sub{\vspace{4pt}Future work:}
-Stop-level data, traffic signals, more cities.
+On two MBTA routes the 2D CNN \textbf{did not beat} the LSTM ($+$1.7\% and $-$0.2\% MAE vs.\ the paper's $-$34\%).
+An LSTM given the same 2D structure matched the LSTM, so the 2D \emph{arrangement} adds nothing here (RQ2).
+Likely causes: tiny 8$\times$4 grids (timepoints only), 50$\times$ less data, a compact CNN, and a stricter time-based split.
+\sub{\vspace{6pt}Future work:}
+Stop-level data with longer histories, ArrivalNet-style FFT period folding, and more routes.
 \end{block}
 \vspace{-24pt}
 \end{minipage}%
@@ -180,23 +162,14 @@ Stop-level data, traffic signals, more cities.
 \hspace{0.4in}%
 % ================= RIGHT COLUMN =================
 \begin{minipage}[t]{9.1in}\vspace{0pt}
-\begin{tcolorbox}[enhanced,colback=navy,colframe=navy,arc=8pt,boxrule=0pt,halign=center,
-  top=14pt,bottom=14pt,before skip=0pt,after skip=24pt]
-{\fontsize{30}{36}\selectfont\color{white} Error change, 2D CNN vs.\ LSTM\par}
-\vspace{8pt}
-{\fontsize{60}{70}\selectfont\color{white} Paper: \textbf{\color{orange}$-$34\%}\par}
-\vspace{4pt}
-{\fontsize{60}{70}\selectfont\color{white} Ours: \textbf{\color{orange}$\approx$\,0\%}\par}
-\vspace{6pt}
-{\fontsize{26}{32}\selectfont\color{white} The 2D gain did not reproduce\par}
-\end{tcolorbox}
-
 \begin{block}{Paper vs.\ Ours}
 \centering
+\includegraphics[width=\linewidth]{../results/figures_poster/paper_vs_ours.png}\\[2pt]
+\sub{Average MAE (s), LSTM vs.\ 2D CNN}
 {\fontsize{24}{30}\selectfont
 \begin{tabular}{@{}l r r r@{}}
 \toprule
-Avg.\ MAE (s) & LSTM & 2D CNN & Change\\
+Setting & LSTM & 2D CNN & Change\\
 \midrule
 Paper: Dresden bus & 54.4 & 35.9 & \hl{$-$34.1\%}\\
 Paper: Dresden tram & 53.8 & 34.5 & \hl{$-$36.0\%}\\
@@ -204,16 +177,36 @@ Ours: route 111 & 83.1 & 84.6 & \hl{$+$1.7\%}\\
 Ours: route 28 & 97.0 & 96.8 & \hl{$-$0.2\%}\\
 \bottomrule
 \end{tabular}\par}
+\vspace{6pt}
+\begin{goal}The 2D gain did not reproduce\end{goal}
 \end{block}
 
-\begin{block}{What We Ruled Out}
+\begin{block}{Is Any Gap Real?}
 \centering
-\includegraphics[width=\linewidth]{../results/figures_poster/ruled_out.png}
-\figcap{Fig.\ 4: Every condition we tested stays between $-$2.6\% and $+$5.0\%.}
+\includegraphics[width=\linewidth]{../results/figures_poster/cnn_vs_lstm_ci.png}
 \raggedright
 \begin{itemize}
-  \item \textbf{Random split:} all models look up to 13\% better; CNN still no edge
-  \item \textbf{Longer history} helps the LSTM, not the CNN
+  \item Gaps of 0 to 3\,s vs.\ errors of 44 to 131\,s; significant ones mostly favor the LSTM
+  \item LSTM-stops $\approx$ LSTM everywhere $\Rightarrow$ the 2D arrangement adds no signal
+\end{itemize}
+\end{block}
+
+\begin{block}{Peak vs.\ Off-Peak (1 Ahead)}
+\centering
+{\fontsize{24}{30}\selectfont
+\begin{tabular}{@{}l l r r r@{}}
+\toprule
+Route & Period & Persist. & LSTM & CNN-2D\\
+\midrule
+111 & peak & 66.3 & \hl{50.6} & 54.3\\
+111 & off-peak & 42.9 & 41.7 & \hl{41.3}\\
+28 & peak & 64.4 & 63.5 & \hl{62.8}\\
+28 & off-peak & 53.2 & 51.2 & \hl{50.0}\\
+\bottomrule
+\end{tabular}\par}
+\vspace{8pt}\raggedright
+\begin{itemize}
+  \item Learning helps most at peak ($-$24\% on route 111)
 \end{itemize}
 \end{block}
 \vspace{-24pt}
